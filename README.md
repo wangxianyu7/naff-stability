@@ -61,8 +61,8 @@ units, number of planets, mass ratios -- lives in the sim object you built.
 
 ## Posterior sweep with multiprocessing resume
 
-Write a module-level factory `make_sim(sample) -> rebound.Simulation` and
-hand it to `run_sweep`:
+Write a module-level factory `make_sim(sample) -> rebound.Simulation` (or
+`(Simulation, metadata_dict)`) and hand it to `run_sweep`:
 
 ```python
 from naff_stability import NaffConfig, run_sweep
@@ -74,7 +74,9 @@ def make_sim(sample):
     sim.add(m=sample["m2"], P=sample["P2"], e=sample["e2"], ...)
     sim.integrator = "saba"; sim.ri_saba.type = "10,6,4"
     sim.dt = sample["P1"] / 25; sim.move_to_com()
-    return sim
+    # per-sample columns to keep for downstream filtering:
+    meta = {"imut": sample["imut"], "e1": sample["e1"], "e2": sample["e2"]}
+    return sim, meta
 
 summary = run_sweep(samples=my_list_of_dicts,
                     make_sim=make_sim,
@@ -83,10 +85,31 @@ summary = run_sweep(samples=my_list_of_dicts,
                     ncpu=60)
 print(f"stable: {summary['N_stable']}/{summary['N_total']} "
       f"({summary['stable_frac']*100:.1f}%)")
+# metadata comes back collected across all samples:
+print(summary["meta_imut"][summary["stable_mask"]])
 ```
 
 `run_sweep` writes one atomic `{i:06d}.npz` per sample, so a second run of
-the same call skips finished ones (free SLURM-timeout resume).
+the same call skips finished ones (free SLURM-timeout resume). The returned
+summary dict collects every stored column across all samples, including:
+
+* `D_max`, `stable_mask`
+* `f_z1`, `f_z2`, `f_xi1`, `f_xi2` (shape `[N_samples, N_planets]`)
+* `init_e`, `init_inc_deg`, `init_Omega_deg`, `init_mutual_inc_deg_1_2`, ...
+* `meta_<key>` for anything your factory put in `metadata_dict`
+
+### Thread caveat
+
+If you use `fork` (the default on Linux and the usual choice on HPC) with
+MKL/OpenMP-threaded NumPy, pin threads in the sbatch to avoid deadlocks:
+
+```bash
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+```
+
+On macOS/Windows pass `start_method="spawn"` to `run_sweep` (requires
+`make_sim` to be module-level / picklable).
 
 ## Transit-timed posteriors
 
@@ -109,7 +132,7 @@ M = mean_anomaly_at_ref(P, e, omega, t_transit)
 | `n_pts` | `1500` | samples per window |
 | `naff_nterms` | `1` | number of NAFF terms to extract |
 | `log10_D_threshold` | `-6.0` | stable if `log10 D_max` below this |
-| `yr_in_sim_units` | `365.25` | yr in the sim's time unit (day by default) |
+| `yr_in_sim_units` | `None` | override auto-detect from `sim.units[0]` (day/yr/s) |
 
 Everything else (SABA order, dt, GR, tides) is set on the sim itself, so
 there is nothing to pass through this package.

@@ -11,7 +11,7 @@ Minimal API:
 from .core import NaffConfig, naff_stability, mean_anomaly_at_ref
 from .sweep import run_sweep, aggregate
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = [
     "NaffConfig",
     "naff_stability",
