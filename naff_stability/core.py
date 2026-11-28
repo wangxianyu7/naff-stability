@@ -1,6 +1,12 @@
-"""Core single-sample NAFF stability routine."""
-from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+"""Core single-simulation NAFF stability routine.
+
+The user hands in a fully-configured ``rebound.Simulation`` (particles added,
+integrator + dt chosen, REBOUNDx extras attached if wanted). This module only
+does the NAFF chaos indicator: integrate through two consecutive windows,
+extract dominant frequencies of the Poincare variables, report the drift.
+"""
+from dataclasses import dataclass
+from typing import Tuple
 
 import numpy as np
 
@@ -9,65 +15,16 @@ YR_IN_DAY = 365.25
 
 
 @dataclass(frozen=True)
-class StabilityConfig:
-    """Integrator + NAFF settings. Defaults match Masuda-style jnkepler usage."""
-    integrator: str = "saba"
-    saba_type: str = "10,6,4"
-    dt: Optional[float] = None
-    dt_frac: float = 25.0
-    use_gr: bool = True
-    gr_c: float = 173.144632674
+class NaffConfig:
+    """NAFF windowing + threshold settings.
+
+    Defaults match Masuda/jnkepler usage (2x25 kyr, 1500 pts, log10 D < -6).
+    """
     window_yr: float = 25000.0
     n_pts: int = 1500
     naff_nterms: int = 1
     log10_D_threshold: float = -6.0
-    units: Tuple[str, str, str] = ("day", "AU", "Msun")
-
-
-@dataclass
-class PlanetIC:
-    """Orbital elements for one planet. All angles in radians. m in Msun."""
-    m: float
-    P: float
-    e: float = 0.0
-    inc: float = 0.0
-    Omega: float = 0.0
-    omega: float = 0.0
-    M: float = 0.0
-
-
-@dataclass
-class SystemIC:
-    """A star plus an ordered list of planets (inner to outer is conventional)."""
-    Mstar: float
-    planets: List[PlanetIC] = field(default_factory=list)
-
-
-def build_sim(ic: SystemIC, cfg: StabilityConfig):
-    """Construct a REBOUND simulation with optional reboundx 1PN GR."""
-    import rebound
-    sim = rebound.Simulation()
-    sim.units = cfg.units
-    sim.add(m=ic.Mstar)
-    for p in ic.planets:
-        sim.add(m=p.m, P=p.P, e=p.e, inc=p.inc,
-                Omega=p.Omega, omega=p.omega, M=p.M)
-    sim.integrator = cfg.integrator
-    if cfg.integrator == "saba":
-        sim.ri_saba.type = cfg.saba_type
-    if cfg.dt is not None:
-        sim.dt = cfg.dt
-    else:
-        P_inner = min(p.P for p in ic.planets)
-        sim.dt = P_inner / cfg.dt_frac
-    sim.move_to_com()
-    if cfg.use_gr:
-        import reboundx
-        rebx = reboundx.Extras(sim)
-        gr = rebx.load_force("gr_potential")
-        gr.params["c"] = cfg.gr_c
-        rebx.add_force(gr)
-    return sim
+    yr_in_sim_units: float = YR_IN_DAY  # yr in whatever time unit the sim uses
 
 
 def _main_freq(signal: np.ndarray, n_pts: int, window_yr: float, nterms: int = 1) -> float:
@@ -86,9 +43,14 @@ def _main_freq(signal: np.ndarray, n_pts: int, window_yr: float, nterms: int = 1
             return np.nan
 
 
-def _sample_window(sim, cfg: StabilityConfig, n_planets: int):
-    """Integrate for one window and return z_i[t], xi_i[t] per planet."""
-    ts = np.linspace(0.0, cfg.window_yr * YR_IN_DAY, cfg.n_pts) + sim.t
+def _sample_window(sim, cfg: NaffConfig, n_planets: int):
+    """Integrate for one window and return per-planet complex signals.
+
+    z_k  = e_k exp(i varpi_k)
+    xi_k = sin(i_k / 2) exp(i Omega_k)
+    """
+    t_end_sim = sim.t + cfg.window_yr * cfg.yr_in_sim_units
+    ts = np.linspace(sim.t, t_end_sim, cfg.n_pts)
     z = [np.empty(cfg.n_pts, dtype=complex) for _ in range(n_planets)]
     xi = [np.empty(cfg.n_pts, dtype=complex) for _ in range(n_planets)]
     star = sim.particles[0]
@@ -111,22 +73,30 @@ def _mutual_inc_deg(o1, o2) -> float:
     return float(np.degrees(np.arccos(np.clip(c, -1.0, 1.0))))
 
 
-def naff_stability_one(ic: SystemIC, cfg: StabilityConfig) -> dict:
-    """Run the two-window NAFF stability test on one IC.
+def naff_stability(sim, cfg: NaffConfig = NaffConfig()) -> dict:
+    """Run the two-window NAFF chaos indicator on a REBOUND simulation.
 
-    Returns dict with:
-        D_max       : chaos indicator max_over_variables |f1-f2|/<f>
-        stable      : bool (log10 D_max < cfg.log10_D_threshold)
-        f_z1, f_z2  : dominant frequencies per planet, window 1 and 2
+    The sim is integrated forward in place through two windows of length
+    ``cfg.window_yr`` each. It must already have its integrator, timestep,
+    units, particles, and (optional) REBOUNDx forces set up.
+
+    Returns a dict with:
+        D_max       : max over variables and planets of |f1-f2|/<|f1+f2|/2>
+        stable      : log10(D_max) < cfg.log10_D_threshold
+        f_z1, f_z2  : dominant frequencies (cycles/yr) per planet, windows 1 and 2
         f_xi1, f_xi2: same for xi
-        initial     : starting-orbit observables (per planet + 1-2 mutual inc)
+        initial     : starting-orbit observables captured BEFORE any integration
     """
-    sim = build_sim(ic, cfg)
-    n = len(ic.planets)
+    n = len(sim.particles) - 1
+    if n < 1:
+        raise ValueError("Simulation must have at least one planet (2+ particles).")
+
     star = sim.particles[0]
     orbits0 = [sim.particles[k + 1].orbit(primary=star) for k in range(n)]
     initial = {
         "e": [float(o.e) for o in orbits0],
+        "a": [float(o.a) for o in orbits0],
+        "P": [float(o.P) for o in orbits0],
         "inc_deg": [float(np.degrees(o.inc)) for o in orbits0],
         "Omega_deg": [float(np.degrees(o.Omega)) for o in orbits0],
         "omega_deg": [float(np.degrees(o.omega)) for o in orbits0],
@@ -164,8 +134,8 @@ def naff_stability_one(ic: SystemIC, cfg: StabilityConfig) -> dict:
 
 
 def mean_anomaly_at_ref(P: float, e: float, omega: float, t_ref: float) -> float:
-    """Convert transit epoch t_ref (time of inferior conjunction, true anom = pi/2 - omega)
-    to mean anomaly at t=0. Radians."""
+    """Convert a transit-conjunction epoch (true anom = pi/2 - omega at t = t_ref)
+    to the mean anomaly at t = 0. All angles in radians."""
     f = np.pi / 2.0 - omega
     E = 2.0 * np.arctan(np.sqrt((1 - e) / (1 + e)) * np.tan(f / 2.0))
     M = E - e * np.sin(E)

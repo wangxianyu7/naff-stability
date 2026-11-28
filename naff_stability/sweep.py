@@ -1,20 +1,25 @@
-"""Posterior-sweep driver: multiprocessing + per-sample atomic resume."""
+"""Posterior-sweep driver: multiprocessing + per-sample atomic resume.
+
+The caller supplies a factory ``make_sim(sample)`` that returns a fresh
+``rebound.Simulation`` for a single posterior sample. The factory is where
+all rebound/REBOUNDx setup lives (particles, integrator, dt, GR, tides, ...),
+and it is called exactly once per sample on the worker process.
+"""
 import glob
 import os
 import time
-from typing import List, Optional
+from typing import Any, Callable, List, Optional, Sequence
 
 import numpy as np
 
-from .core import SystemIC, StabilityConfig, naff_stability_one
+from .core import NaffConfig, naff_stability
 
 
 def _flatten_for_npz(res: dict) -> dict:
     """Flatten the nested 'initial' dict into npz-friendly arrays."""
     flat = {k: v for k, v in res.items()
-            if k not in ("initial",) and not isinstance(v, dict)}
-    init = res.get("initial", {})
-    for k, v in init.items():
+            if k != "initial" and not isinstance(v, dict)}
+    for k, v in res.get("initial", {}).items():
         flat[f"init_{k}"] = np.asarray(v)
     for k in ("f_z1", "f_z2", "f_xi1", "f_xi2"):
         if k in flat:
@@ -22,13 +27,21 @@ def _flatten_for_npz(res: dict) -> dict:
     return flat
 
 
+# Module-level globals so fork-pool workers can see the factory + cfg without
+# pickling them per task. Populated by run_sweep().
+_WORKER_MAKE_SIM: Optional[Callable[[Any], Any]] = None
+_WORKER_CFG: Optional[NaffConfig] = None
+_WORKER_OUTDIR: Optional[str] = None
+
+
 def _worker(task):
-    i, ic, cfg, outdir = task
-    outfile = os.path.join(outdir, f"{i:06d}.npz")
+    i, sample = task
+    outfile = os.path.join(_WORKER_OUTDIR, f"{i:06d}.npz")
     if os.path.exists(outfile):
         return i, None
     try:
-        res = naff_stability_one(ic, cfg)
+        sim = _WORKER_MAKE_SIM(sample)
+        res = naff_stability(sim, _WORKER_CFG)
     except Exception as e:
         res = {"D_max": np.inf, "stable": False, "error": str(e), "initial": {}}
     tmp = outfile + ".tmp"
@@ -37,19 +50,36 @@ def _worker(task):
     return i, float(res["D_max"])
 
 
-def run_sweep(systems: List[SystemIC],
-              cfg: StabilityConfig,
-              outdir: str,
+def run_sweep(samples: Sequence[Any],
+              make_sim: Callable[[Any], Any],
+              cfg: NaffConfig = NaffConfig(),
+              outdir: str = "naff_out",
               ncpu: int = 1,
               progress_every: int = 200) -> dict:
-    """Run the NAFF stability test on a list of SystemIC objects.
+    """Run the NAFF chaos indicator on a list of posterior samples.
 
-    Per-sample results are written atomically to ``{outdir}/{i:06d}.npz``.
-    Re-running the same call skips already-finished samples (resume).
+    Parameters
+    ----------
+    samples : sequence
+        One entry per posterior sample. Each is passed verbatim to ``make_sim``.
+    make_sim : callable
+        ``make_sim(sample) -> rebound.Simulation``. Must be importable in the
+        worker process (defined at module level, not a closure) when ncpu > 1.
+    cfg : NaffConfig
+    outdir : str
+        Per-sample results are written atomically to ``{outdir}/{i:06d}.npz``.
+        Re-running the same call skips finished samples (free resume).
+    ncpu : int
+        Workers for the fork-based multiprocessing pool. 1 runs serially.
     """
+    global _WORKER_MAKE_SIM, _WORKER_CFG, _WORKER_OUTDIR
     os.makedirs(outdir, exist_ok=True)
-    N = len(systems)
-    tasks = [(i, systems[i], cfg, outdir) for i in range(N)]
+    _WORKER_MAKE_SIM = make_sim
+    _WORKER_CFG = cfg
+    _WORKER_OUTDIR = outdir
+
+    N = len(samples)
+    tasks = list(enumerate(samples))
     t0 = time.time()
 
     if ncpu <= 1:
@@ -64,7 +94,8 @@ def run_sweep(systems: List[SystemIC],
                 done += 1
                 if done % progress_every == 0 or done <= 5:
                     Dm_disp = Dm if Dm is not None else float("nan")
-                    log = np.log10(Dm_disp + 1e-30) if np.isfinite(Dm_disp) else np.nan
+                    log = (np.log10(Dm_disp + 1e-30)
+                           if np.isfinite(Dm_disp) else np.nan)
                     print(f"  [{done}/{N}] logD={log:.2f} "
                           f"({time.time() - t0:.0f}s)", flush=True)
 
@@ -72,12 +103,15 @@ def run_sweep(systems: List[SystemIC],
     return aggregate(outdir, cfg.log10_D_threshold)
 
 
-def aggregate(outdir: str, log10_D_threshold: float = -6.0,
+def aggregate(outdir: str,
+              log10_D_threshold: float = -6.0,
               aggfile: Optional[str] = None) -> dict:
-    """Aggregate per-sample npz into one dict (and optionally one npz file)."""
+    """Aggregate per-sample npz into one summary dict (and optionally one npz)."""
     files = sorted(glob.glob(os.path.join(outdir, "*.npz")))
-    Ds = np.array([float(np.load(fp)["D_max"]) for fp in files]) if files else np.array([])
-    stable = np.log10(Ds + 1e-30) < log10_D_threshold if Ds.size else np.array([], dtype=bool)
+    Ds = (np.array([float(np.load(fp)["D_max"]) for fp in files])
+          if files else np.array([]))
+    stable = (np.log10(Ds + 1e-30) < log10_D_threshold
+              if Ds.size else np.array([], dtype=bool))
     summary = {
         "N_total": int(Ds.size),
         "N_stable": int(stable.sum()),

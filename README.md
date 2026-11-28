@@ -1,17 +1,20 @@
 # naff-stability
 
-Frequency-analysis chaos indicator (Laskar 1993 / Correia-style) for N-body
-posteriors. Builds REBOUND simulations from orbital-element samples,
-integrates with symplectic SABA (+ optional 1PN GR via REBOUNDx), extracts
-dominant frequencies of the Poincare variables
+Frequency-analysis chaos indicator (Laskar 1993) for N-body posteriors.
+
+You build a `rebound.Simulation` the normal way -- `sim.add(m=..., P=..., e=..., ...)`,
+pick an integrator and timestep, attach REBOUNDx forces (GR, tides, ...)
+if you want them. `naff_stability` then integrates the sim forward through
+two consecutive windows, extracts the dominant NAFF frequency of the
+Poincare variables
 
 * `z_k = e_k exp(i varpi_k)`
-* `xi_k = sin(i_k/2) exp(i Omega_k)`
+* `xi_k = sin(i_k / 2) exp(i Omega_k)`
 
-via PyNAFF in two consecutive windows of equal length, and reports
+in each window, and reports
 
 ```
-D = |f1 - f2| / <|f1 + f2|/2>
+D = |f1 - f2| / <|f1 + f2| / 2>
 ```
 
 for every planet and variable. `log10 max(D) < -6` is conventionally stable.
@@ -22,41 +25,68 @@ for every planet and variable. `log10 max(D) < -6` is conventionally stable.
 pip install -e .
 ```
 
-Requires REBOUND >= 4, REBOUNDx >= 4, PyNAFF. Python >= 3.9.
+Requires REBOUND >= 4, REBOUNDx >= 4, PyNAFF, numpy. Python >= 3.9.
 
 ## Quick start
 
 ```python
-from naff_stability import StabilityConfig, PlanetIC, SystemIC, naff_stability_one
+import rebound, reboundx
+from naff_stability import NaffConfig, naff_stability
 
 MJUP = 9.5459e-4
-cfg = StabilityConfig()   # saba type=10,6,4, 25 kyr window, 1500 pts, log10D<-6, 1PN GR
 
-ic = SystemIC(
-    Mstar=1.0,
-    planets=[
-        PlanetIC(m=1.0 * MJUP, P=10.0, e=0.10, inc=0.02, omega=1.5, M=0.5),
-        PlanetIC(m=0.6 * MJUP, P=25.0, e=0.25, inc=0.05, Omega=0.3, omega=0.8, M=2.0),
-    ],
-)
+sim = rebound.Simulation()
+sim.units = ("day", "AU", "Msun")
+sim.add(m=1.0)                                             # star
+sim.add(m=1.0 * MJUP, P=10.0, e=0.10, inc=0.02, omega=1.5) # inner
+sim.add(m=0.6 * MJUP, P=25.0, e=0.25, inc=0.05, Omega=0.3) # outer
+sim.integrator = "saba"
+sim.ri_saba.type = "10,6,4"
+sim.dt = sim.particles[1].P / 25
+sim.move_to_com()
 
-res = naff_stability_one(ic, cfg)
+# optional 1PN GR
+rebx = reboundx.Extras(sim)
+gr = rebx.load_force("gr_potential")
+gr.params["c"] = 173.144632674
+rebx.add_force(gr)
+
+res = naff_stability(sim, NaffConfig())
 print(f"D_max={res['D_max']:.2e}  stable={res['stable']}")
 ```
 
+Everything about the physics -- integrator, timestep, GR, tides, collisions,
+units, number of planets, mass ratios -- lives in the sim object you built.
+`naff_stability` is just the frequency-analysis layer.
+
 ## Posterior sweep with multiprocessing resume
 
-```python
-from naff_stability import run_sweep
+Write a module-level factory `make_sim(sample) -> rebound.Simulation` and
+hand it to `run_sweep`:
 
-systems = [ ... ]   # list of SystemIC built from your posterior
-summary = run_sweep(systems, cfg, outdir="my_naff_out/", ncpu=60)
+```python
+from naff_stability import NaffConfig, run_sweep
+
+def make_sim(sample):
+    sim = rebound.Simulation()
+    sim.add(m=sample["Mstar"])
+    sim.add(m=sample["m1"], P=sample["P1"], e=sample["e1"], ...)
+    sim.add(m=sample["m2"], P=sample["P2"], e=sample["e2"], ...)
+    sim.integrator = "saba"; sim.ri_saba.type = "10,6,4"
+    sim.dt = sample["P1"] / 25; sim.move_to_com()
+    return sim
+
+summary = run_sweep(samples=my_list_of_dicts,
+                    make_sim=make_sim,
+                    cfg=NaffConfig(),
+                    outdir="out/",
+                    ncpu=60)
 print(f"stable: {summary['N_stable']}/{summary['N_total']} "
       f"({summary['stable_frac']*100:.1f}%)")
 ```
 
-`run_sweep` writes one atomic `{i:06d}.npz` per sample, so re-running the
-same call skips finished ones (resume after a SLURM timeout is free).
+`run_sweep` writes one atomic `{i:06d}.npz` per sample, so a second run of
+the same call skips finished ones (free SLURM-timeout resume).
 
 ## Transit-timed posteriors
 
@@ -64,27 +94,25 @@ If your posterior stores transit epochs rather than mean anomaly at t=0, use
 the helper:
 
 ```python
-from naff_stability.core import mean_anomaly_at_ref
+from naff_stability import mean_anomaly_at_ref
 M = mean_anomaly_at_ref(P, e, omega, t_transit)
 ```
 
 
 ## Configuration
 
-`StabilityConfig` fields (defaults match Masuda/jnkepler usage):
+`NaffConfig` fields (defaults match Masuda / jnkepler usage):
 
 | field | default | meaning |
 |---|---|---|
-| `integrator` | `"saba"` | rebound integrator |
-| `saba_type` | `"10,6,4"` | SABA order (Blanes+2013) |
-| `dt` | `None` | explicit timestep; else `P_inner / dt_frac` |
-| `dt_frac` | `25.0` | fallback dt divisor |
-| `use_gr` | `True` | add REBOUNDx 1PN `gr_potential` |
-| `gr_c` | `173.144632674` | c in AU/day |
-| `window_yr` | `25000.0` | length of each NAFF window |
+| `window_yr` | `25000.0` | length of each NAFF window (yr) |
 | `n_pts` | `1500` | samples per window |
 | `naff_nterms` | `1` | number of NAFF terms to extract |
 | `log10_D_threshold` | `-6.0` | stable if `log10 D_max` below this |
+| `yr_in_sim_units` | `365.25` | yr in the sim's time unit (day by default) |
+
+Everything else (SABA order, dt, GR, tides) is set on the sim itself, so
+there is nothing to pass through this package.
 
 ## References
 

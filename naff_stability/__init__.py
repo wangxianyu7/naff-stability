@@ -1,27 +1,21 @@
-"""naff_stability: frequency-analysis chaos indicator for N-body posteriors.
+"""naff_stability: NAFF chaos indicator for a user-built rebound.Simulation.
 
-Builds REBOUND simulations from orbital-element samples, integrates with a
-symplectic SABA scheme (+ optional 1PN GR), extracts dominant frequencies of
-Poincare variables z=e*exp(i*varpi) and xi=sin(i/2)*exp(i*Omega) via PyNAFF
-in two consecutive time windows, and reports the Laskar (1993) chaos
-indicator D = |f1-f2|/<f>. log10 D < -6 is conventionally stable.
+Minimal API:
+
+    from naff_stability import NaffConfig, naff_stability, run_sweep
+
+    sim = rebound.Simulation()   # user builds the sim their own way
+    ...                          # add particles, integrator, dt, GR, tides
+    res = naff_stability(sim, NaffConfig())
 """
-from .core import (
-    StabilityConfig,
-    PlanetIC,
-    SystemIC,
-    build_sim,
-    naff_stability_one,
-)
+from .core import NaffConfig, naff_stability, mean_anomaly_at_ref
 from .sweep import run_sweep, aggregate
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = [
-    "StabilityConfig",
-    "PlanetIC",
-    "SystemIC",
-    "build_sim",
-    "naff_stability_one",
+    "NaffConfig",
+    "naff_stability",
+    "mean_anomaly_at_ref",
     "run_sweep",
     "aggregate",
 ]
