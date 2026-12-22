@@ -111,6 +111,19 @@ def _sample_lambda(sim, n_samples: int, dt_sim: float, n_planets: int):
     return ts, lam
 
 
+def _require_saba1064(sim):
+    """NAFF is run only with SABA(10,6,4) (Blanes et al. 2013): its
+    high-order, near-symplectic step keeps the mean-longitude frequencies free
+    of integrator drift over the tens-of-kyr windows NAFF needs."""
+    integrator = str(sim.integrator).lower()
+    saba_type = str(sim.ri_saba.type) if integrator == "saba" else None
+    if integrator != "saba" or saba_type != "10,6,4":
+        raise ValueError(
+            f"naff_stability needs sim.integrator = 'saba' with "
+            f"sim.ri_saba.type = '10,6,4'; got integrator={integrator!r}, "
+            f"type={saba_type!r}.")
+
+
 def _mutual_inc_deg(o1, o2) -> float:
     c = (np.cos(o1.inc) * np.cos(o2.inc)
          + np.sin(o1.inc) * np.sin(o2.inc) * np.cos(o1.Omega - o2.Omega))
@@ -121,8 +134,9 @@ def naff_stability(sim, cfg: NaffConfig = NaffConfig()) -> dict:
     """Run the Stalport et al. 2022 mean-longitude NAFF indicator.
 
     The sim is integrated forward in place for 2 x ``cfg.window_yr``. It must
-    already have its integrator, timestep, units, particles, and (optional)
-    REBOUNDx forces set up.
+    already have its timestep, units, particles, and (optional) REBOUNDx
+    forces set up, and use SABA(10,6,4) (``sim.integrator = "saba"``,
+    ``sim.ri_saba.type = "10,6,4"``); anything else raises ValueError.
 
     Returns a dict with:
         naff             : max over planets of log10(|n2 - n1| / n0)
@@ -141,6 +155,7 @@ def naff_stability(sim, cfg: NaffConfig = NaffConfig()) -> dict:
     n = sim.N_real - 1
     if n < 1:
         raise ValueError("Simulation must have at least one planet (2+ particles).")
+    _require_saba1064(sim)
 
     yr_in_sim = cfg.yr_in_sim_units if cfg.yr_in_sim_units is not None \
         else _detect_yr_in_sim(sim)

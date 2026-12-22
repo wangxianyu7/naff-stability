@@ -9,13 +9,15 @@ omega=0.257) + Saturn-like planet (m=0.000285, M=0.871, omega=1.616) whose
 G = 1 units (time unit = yr / 2 pi), WHFast, dt = 5, exit_max_distance = 20,
 500 yr. MEGNO = sim.megno(); an escape returns 10, as in the original.
 
-NAFF: a separate, identical simulation per grid point (no variational
-particles), two 25-kyr windows (50 kyr in total). NAFF needs each window to
+NAFF: a separate simulation per grid point with the same initial conditions
+and dt, but integrated with SABA(10,6,4), which naff_stability requires (MEGNO
+keeps the original WHFast: SABA does not support variational particles), over
+two 25-kyr windows (50 kyr in total). NAFF needs each window to
 span several secular periods (thousands of years here); over the 500 yr MEGNO
 uses, even regular orbits change their mean motion between the halves. The
 output sampling is 2 timesteps (10 code units = 1.59 yr), so every output falls
 exactly on a timestep and WHFast's constant step is kept, the same reason the
-original uses exact_finish_time=0. An escape (status "integration_failed") is
+original uses exact_finish_time=0 for WHFast. An escape (status "integration_failed") is
 drawn at the top of the colour scale.
 
 Output: megno_comparison.png (MEGNO 500 yr | NAFF 2 x 25 kyr) and
@@ -39,9 +41,11 @@ T_END = 5e2 * 2.0 * np.pi             # 500 yr, as in the original
 CFG = NaffConfig(window_yr=25000.0, dt_sample_yr=2 * DT / YR, yr_in_sim_units=YR)
 
 
-def build(a, e):
+def build(a, e, integrator="whfast"):
     sim = rebound.Simulation()
-    sim.integrator = "whfast"
+    sim.integrator = integrator
+    if integrator == "saba":
+        sim.ri_saba.type = "10,6,4"
     sim.dt = DT
     sim.add(m=1.)  # Star
     sim.add(m=0.000954, a=5.204, M=0.600, omega=0.257, e=0.048)
@@ -65,7 +69,7 @@ def megno(par):
 
 def naff(par):
     a, e = par
-    res = naff_stability(build(a, e), CFG)
+    res = naff_stability(build(a, e, "saba"), CFG)
     return res["naff"], res["status"]
 
 
@@ -95,7 +99,7 @@ def main(ncpu=6):
                        vmin=-8, vmax=0, **kw)
     fig.colorbar(im, ax=axs[1]).set_label(
         r"NAFF $=\max_j \log_{10}|n_{j,2}-n_{j,1}|/n_{j,0}$")
-    axs[1].set_title("mean-longitude NAFF, 2 x 25 kyr")
+    axs[1].set_title("mean-longitude NAFF, 2 x 25 kyr, SABA(10,6,4)")
     for ax in axs:
         ax.set_xlabel("semi-major axis $a$")
         ax.set_ylabel("eccentricity $e$")

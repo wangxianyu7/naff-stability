@@ -118,11 +118,12 @@ def test_sweep_resume_and_metadata(tmp_path):
     assert np.allclose(out1["naff"], out2["naff"])
 
 
-def test_variational_particles_are_not_planets():
-    # init_megno() appends variational particles to sim.particles.
+def test_requires_saba_10_6_4():
     sim = _two_planet_sim(use_gr=False)
-    sim.integrator = "whfast"   # SABA does not support variational particles
-    sim.init_megno()
-    res = naff_stability(sim, _tiny_cfg())
-    assert res["status"] == "ok"
-    assert len(res["naff_per_planet"]) == 2
+    sim.integrator = "whfast"
+    with pytest.raises(ValueError, match="10,6,4"):
+        naff_stability(sim, _tiny_cfg())
+    sim = _two_planet_sim(use_gr=False)
+    sim.ri_saba.type = "1"
+    with pytest.raises(ValueError, match="10,6,4"):
+        naff_stability(sim, _tiny_cfg())

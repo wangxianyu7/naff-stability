@@ -4,8 +4,10 @@ Frequency-analysis chaos indicator (Laskar 1993) for N-body posteriors, in the
 mean-longitude form of Stalport et al. 2022 (A&A 664, A53, Eq. 1).
 
 You build a `rebound.Simulation` the normal way -- `sim.add(m=..., P=..., e=..., ...)`,
-pick an integrator and timestep, attach REBOUNDx forces (GR, tides, ...)
-if you want them. `naff_stability` then integrates the sim forward through
+pick a timestep, attach REBOUNDx forces (GR, tides, ...) if you want them.
+The integrator must be SABA(10,6,4) (`sim.integrator = "saba"`,
+`sim.ri_saba.type = "10,6,4"`); anything else raises a ValueError.
+`naff_stability` then integrates the sim forward through
 two consecutive windows, measures each planet's mean motion with NAFF on its
 mean longitude in each window, and reports
 
@@ -64,7 +66,7 @@ res = naff_stability(sim, NaffConfig())
 print(f"NAFF={res['naff']:.2f}  status={res['status']}  stable={res['stable']}")
 ```
 
-Everything about the physics -- integrator, timestep, GR, tides, collisions,
+Everything else about the physics -- timestep, GR, tides, collisions,
 units, number of planets, mass ratios -- lives in the sim object you built.
 `naff_stability` is just the frequency-analysis layer.
 
@@ -153,7 +155,7 @@ M = mean_anomaly_at_ref(P, e, omega, t_transit)
 | `log10_threshold` | `-6.0` | stable if `naff` below this |
 | `yr_in_sim_units` | `None` | override auto-detect from `sim.units` (day/yr/s) |
 
-Everything else (SABA order, dt, GR, tides) is set on the sim itself, so
+Everything else (dt, GR, tides) is set on the sim itself, so
 there is nothing to pass through this package.
 
 ## References
