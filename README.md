@@ -174,227 +174,209 @@ there is nothing to pass through this package.
 
 ## References
 
-* Laskar 1993, Physica D 67, 257 (frequency analysis, NAFF).
+<details><summary>Laskar 1993, Physica D 67, 257 (frequency analysis, NAFF).</summary>
 
-  <details><summary>BibTeX</summary>
+```bibtex
+@ARTICLE{1993PhyD...67..257L,
+       author = {{Laskar}, Jacques},
+        title = "{Frequency analysis for multi-dimensional systems. Global dynamics and diffusion}",
+      journal = {Physica D Nonlinear Phenomena},
+         year = 1993,
+        month = aug,
+       volume = {67},
+       number = {1-3},
+        pages = {257-281},
+          doi = {10.1016/0167-2789(93)90210-R},
+       adsurl = {https://scixplorer.org/abs/1993PhyD...67..257L},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
 
-  ```bibtex
-  @ARTICLE{1993PhyD...67..257L,
-         author = {{Laskar}, Jacques},
-          title = "{Frequency analysis for multi-dimensional systems. Global dynamics and diffusion}",
-        journal = {Physica D Nonlinear Phenomena},
-           year = 1993,
-          month = aug,
-         volume = {67},
-         number = {1-3},
-          pages = {257-281},
-            doi = {10.1016/0167-2789(93)90210-R},
-         adsurl = {https://scixplorer.org/abs/1993PhyD...67..257L},
-        adsnote = {Provided by the SAO/NASA Astrophysics Data System}
-  }
-  ```
+</details>
 
-  </details>
+<details><summary>Correia et al. 2005, A&A 440, 751 (frequency analysis applied to an exoplanet system, HD 202206).</summary>
 
-* Correia et al. 2005, A&A 440, 751 (frequency analysis applied to an exoplanet system, HD 202206).
+```bibtex
+@ARTICLE{2005A&A...440..751C,
+       author = {{Correia}, A.~C.~M. and {Udry}, S. and {Mayor}, M. and {Laskar}, J. and {Naef}, D. and {Pepe}, F. and {Queloz}, D. and {Santos}, N.~C.},
+        title = "{The CORALIE survey for southern extra-solar planets. XIII. A pair of planets around HD{\,}202206 or a circumbinary planet?}",
+      journal = {\aap},
+     keywords = {techniques: radial velocities, techniques: spectroscopic, stars: individual: HD 202206, stars: binaries: general, stars: planetary systems, Astrophysics},
+         year = 2005,
+        month = sep,
+       volume = {440},
+       number = {2},
+        pages = {751-758},
+          doi = {10.1051/0004-6361:20042376},
+archivePrefix = {arXiv},
+       eprint = {astro-ph/0411512},
+ primaryClass = {astro-ph},
+       adsurl = {https://scixplorer.org/abs/2005A&A...440..751C},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
 
-  <details><summary>BibTeX</summary>
+</details>
 
-  ```bibtex
-  @ARTICLE{2005A&A...440..751C,
-         author = {{Correia}, A.~C.~M. and {Udry}, S. and {Mayor}, M. and {Laskar}, J. and {Naef}, D. and {Pepe}, F. and {Queloz}, D. and {Santos}, N.~C.},
-          title = "{The CORALIE survey for southern extra-solar planets. XIII. A pair of planets around HD{\,}202206 or a circumbinary planet?}",
-        journal = {\aap},
-       keywords = {techniques: radial velocities, techniques: spectroscopic, stars: individual: HD 202206, stars: binaries: general, stars: planetary systems, Astrophysics},
-           year = 2005,
-          month = sep,
-         volume = {440},
-         number = {2},
-          pages = {751-758},
-            doi = {10.1051/0004-6361:20042376},
-  archivePrefix = {arXiv},
-         eprint = {astro-ph/0411512},
-   primaryClass = {astro-ph},
-         adsurl = {https://scixplorer.org/abs/2005A&A...440..751C},
-        adsnote = {Provided by the SAO/NASA Astrophysics Data System}
-  }
-  ```
+<details><summary>Couetdic et al. 2010, A&A 519, A10 (NAFF stability indicator on mean motions, calibration).</summary>
 
-  </details>
+```bibtex
+@ARTICLE{2010A&A...519A..10C,
+       author = {{Couetdic}, J. and {Laskar}, J. and {Correia}, A.~C.~M. and {Mayor}, M. and {Udry}, S.},
+        title = "{Dynamical stability analysis of the HD 202206 system and constraints to the planetary orbits}",
+      journal = {\aap},
+     keywords = {stars: individual: HD 202206, planetary systems, methods: numerical, techniques: radial velocities, celestial mechanics, Astrophysics - Earth and Planetary Astrophysics},
+         year = 2010,
+        month = sep,
+       volume = {519},
+          eid = {A10},
+        pages = {A10},
+          doi = {10.1051/0004-6361/200913635},
+archivePrefix = {arXiv},
+       eprint = {0911.1963},
+ primaryClass = {astro-ph.EP},
+       adsurl = {https://scixplorer.org/abs/2010A&A...519A..10C},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
 
-* Couetdic et al. 2010, A&A 519, A10 (NAFF stability indicator on mean motions, calibration).
+</details>
 
-  <details><summary>BibTeX</summary>
+<details><summary>Stalport et al. 2022, A&A 664, A53 (the mean-longitude NAFF indicator used here, Eq. 1).</summary>
 
-  ```bibtex
-  @ARTICLE{2010A&A...519A..10C,
-         author = {{Couetdic}, J. and {Laskar}, J. and {Correia}, A.~C.~M. and {Mayor}, M. and {Udry}, S.},
-          title = "{Dynamical stability analysis of the HD 202206 system and constraints to the planetary orbits}",
-        journal = {\aap},
-       keywords = {stars: individual: HD 202206, planetary systems, methods: numerical, techniques: radial velocities, celestial mechanics, Astrophysics - Earth and Planetary Astrophysics},
-           year = 2010,
-          month = sep,
-         volume = {519},
-            eid = {A10},
-          pages = {A10},
-            doi = {10.1051/0004-6361/200913635},
-  archivePrefix = {arXiv},
-         eprint = {0911.1963},
-   primaryClass = {astro-ph.EP},
-         adsurl = {https://scixplorer.org/abs/2010A&A...519A..10C},
-        adsnote = {Provided by the SAO/NASA Astrophysics Data System}
-  }
-  ```
+```bibtex
+@ARTICLE{2022A&A...664A..53S,
+       author = {{Stalport}, M. and {Delisle}, J.-B. and {Udry}, S. and {Matthews}, E.~C. and {Bourrier}, V. and {Leleu}, A.},
+        title = "{A general stability-driven approach for the refinement of multi-planet systems}",
+      journal = {\aap},
+     keywords = {planets and satellites: dynamical evolution and stability, methods: numerical, techniques: radial velocities, celestial mechanics, Astrophysics - Earth and Planetary Astrophysics, Physics - Computational Physics},
+         year = 2022,
+        month = aug,
+       volume = {664},
+          eid = {A53},
+        pages = {A53},
+          doi = {10.1051/0004-6361/202142809},
+archivePrefix = {arXiv},
+       eprint = {2205.09319},
+ primaryClass = {astro-ph.EP},
+       adsurl = {https://scixplorer.org/abs/2022A&A...664A..53S},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
 
-  </details>
+</details>
 
-* Stalport et al. 2022, A&A 664, A53 (the mean-longitude NAFF indicator used here, Eq. 1).
+<details><summary>Blanes et al. 2013, Appl. Numer. Math. 68, 58 (SABA(10,6,4)); ADS has the arXiv version below.</summary>
 
-  <details><summary>BibTeX</summary>
+```bibtex
+@ARTICLE{2012arXiv1208.0689B,
+       author = {{Blanes}, Sergio and {Casas}, Fernando and {Farres}, Ariadna and {Laskar}, Jacques and {Makazaga}, Joseba and {Murua}, Ander},
+        title = "{New families of symplectic splitting methods for numerical integration in dynamical astronomy}",
+      journal = {arXiv e-prints},
+     keywords = {Numerical Analysis, Earth and Planetary Astrophysics, Computational Physics},
+         year = 2012,
+        month = aug,
+          eid = {arXiv:1208.0689},
+        pages = {arXiv:1208.0689},
+          doi = {10.48550/arXiv.1208.0689},
+archivePrefix = {arXiv},
+       eprint = {1208.0689},
+ primaryClass = {cs.NA},
+       adsurl = {https://scixplorer.org/abs/2012arXiv1208.0689B},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
 
-  ```bibtex
-  @ARTICLE{2022A&A...664A..53S,
-         author = {{Stalport}, M. and {Delisle}, J.-B. and {Udry}, S. and {Matthews}, E.~C. and {Bourrier}, V. and {Leleu}, A.},
-          title = "{A general stability-driven approach for the refinement of multi-planet systems}",
-        journal = {\aap},
-       keywords = {planets and satellites: dynamical evolution and stability, methods: numerical, techniques: radial velocities, celestial mechanics, Astrophysics - Earth and Planetary Astrophysics, Physics - Computational Physics},
-           year = 2022,
-          month = aug,
-         volume = {664},
-            eid = {A53},
-          pages = {A53},
-            doi = {10.1051/0004-6361/202142809},
-  archivePrefix = {arXiv},
-         eprint = {2205.09319},
-   primaryClass = {astro-ph.EP},
-         adsurl = {https://scixplorer.org/abs/2022A&A...664A..53S},
-        adsnote = {Provided by the SAO/NASA Astrophysics Data System}
-  }
-  ```
+</details>
 
-  </details>
+<details><summary>Rein, Tamayo & Brown 2019, MNRAS 489, 4632 (SABA in REBOUND).</summary>
 
-* Blanes et al. 2013, Appl. Numer. Math. 68, 58 (SABA(10,6,4)); ADS has the arXiv version below.
+```bibtex
+@ARTICLE{2019MNRAS.489.4632R,
+       author = {{Rein}, Hanno and {Tamayo}, Daniel and {Brown}, Garett},
+        title = "{High-order symplectic integrators for planetary dynamics and their implementation in REBOUND}",
+      journal = {\mnras},
+     keywords = {gravitation, methods: numerical, planets and satellites: dynamical evolution and stability, Astrophysics - Earth and Planetary Astrophysics, Astrophysics - Instrumentation and Methods for Astrophysics, Physics - Computational Physics},
+         year = 2019,
+        month = nov,
+       volume = {489},
+       number = {4},
+        pages = {4632-4640},
+          doi = {10.1093/mnras/stz2503},
+archivePrefix = {arXiv},
+       eprint = {1907.11335},
+ primaryClass = {astro-ph.EP},
+       adsurl = {https://scixplorer.org/abs/2019MNRAS.489.4632R},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
 
-  <details><summary>BibTeX</summary>
+</details>
 
-  ```bibtex
-  @ARTICLE{2012arXiv1208.0689B,
-         author = {{Blanes}, Sergio and {Casas}, Fernando and {Farres}, Ariadna and {Laskar}, Jacques and {Makazaga}, Joseba and {Murua}, Ander},
-          title = "{New families of symplectic splitting methods for numerical integration in dynamical astronomy}",
-        journal = {arXiv e-prints},
-       keywords = {Numerical Analysis, Earth and Planetary Astrophysics, Computational Physics},
-           year = 2012,
-          month = aug,
-            eid = {arXiv:1208.0689},
-          pages = {arXiv:1208.0689},
-            doi = {10.48550/arXiv.1208.0689},
-  archivePrefix = {arXiv},
-         eprint = {1208.0689},
-   primaryClass = {cs.NA},
-         adsurl = {https://scixplorer.org/abs/2012arXiv1208.0689B},
-        adsnote = {Provided by the SAO/NASA Astrophysics Data System}
-  }
-  ```
+<details><summary>Rein & Liu 2012, A&A 537, A128 (REBOUND).</summary>
 
-  </details>
+```bibtex
+@ARTICLE{2012A&A...537A.128R,
+       author = {{Rein}, H. and {Liu}, S.-F.},
+        title = "{REBOUND: an open-source multi-purpose N-body code for collisional dynamics}",
+      journal = {\aap},
+     keywords = {methods: numerical, planets and satellites: rings, protoplanetary disks, Astrophysics - Earth and Planetary Astrophysics, Astrophysics - Instrumentation and Methods for Astrophysics, Mathematics - Dynamical Systems, Physics - Computational Physics},
+         year = 2012,
+        month = jan,
+       volume = {537},
+          eid = {A128},
+        pages = {A128},
+          doi = {10.1051/0004-6361/201118085},
+archivePrefix = {arXiv},
+       eprint = {1110.4876},
+ primaryClass = {astro-ph.EP},
+       adsurl = {https://scixplorer.org/abs/2012A&A...537A.128R},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
 
-* Rein, Tamayo & Brown 2019, MNRAS 489, 4632 (SABA in REBOUND).
+</details>
 
-  <details><summary>BibTeX</summary>
+<details><summary>Rein & Tamayo 2015, MNRAS 452, 376 (WHFast).</summary>
 
-  ```bibtex
-  @ARTICLE{2019MNRAS.489.4632R,
-         author = {{Rein}, Hanno and {Tamayo}, Daniel and {Brown}, Garett},
-          title = "{High-order symplectic integrators for planetary dynamics and their implementation in REBOUND}",
-        journal = {\mnras},
-       keywords = {gravitation, methods: numerical, planets and satellites: dynamical evolution and stability, Astrophysics - Earth and Planetary Astrophysics, Astrophysics - Instrumentation and Methods for Astrophysics, Physics - Computational Physics},
-           year = 2019,
-          month = nov,
-         volume = {489},
-         number = {4},
-          pages = {4632-4640},
-            doi = {10.1093/mnras/stz2503},
-  archivePrefix = {arXiv},
-         eprint = {1907.11335},
-   primaryClass = {astro-ph.EP},
-         adsurl = {https://scixplorer.org/abs/2019MNRAS.489.4632R},
-        adsnote = {Provided by the SAO/NASA Astrophysics Data System}
-  }
-  ```
+```bibtex
+@ARTICLE{2015MNRAS.452..376R,
+       author = {{Rein}, Hanno and {Tamayo}, Daniel},
+        title = "{WHFAST: a fast and unbiased implementation of a symplectic Wisdom-Holman integrator for long-term gravitational simulations}",
+      journal = {\mnras},
+     keywords = {gravitation, methods: numerical, planets and satellites: dynamical evolution and stability, Earth and Planetary Astrophysics, Instrumentation and Methods for Astrophysics, Numerical Analysis, Chaotic Dynamics, Computational Physics},
+         year = 2015,
+        month = sep,
+       volume = {452},
+       number = {1},
+        pages = {376-388},
+          doi = {10.1093/mnras/stv1257},
+archivePrefix = {arXiv},
+       eprint = {1506.01084},
+ primaryClass = {astro-ph.EP},
+       adsurl = {https://scixplorer.org/abs/2015MNRAS.452..376R},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
 
-  </details>
+</details>
 
-* Rein & Liu 2012, A&A 537, A128 (REBOUND).
+<details><summary>Cincotta & Simo 2000, A&AS 147, 205 (MEGNO).</summary>
 
-  <details><summary>BibTeX</summary>
+```bibtex
+@ARTICLE{2000A&AS..147..205C,
+       author = {{Cincotta}, P.~M. and {Sim{\'o}}, C.},
+        title = "{Simple tools to study global dynamics in non-axisymmetric galactic potentials - I}",
+      journal = {\aaps},
+     keywords = {GALAXIES: DYNAMICS, STELLAR DYNAMICS, METHODS: ANALYTICAL-NUMERICAL, CHAOS},
+         year = 2000,
+        month = dec,
+       volume = {147},
+        pages = {205-228},
+          doi = {10.1051/aas:2000108},
+       adsurl = {https://scixplorer.org/abs/2000A&AS..147..205C},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
 
-  ```bibtex
-  @ARTICLE{2012A&A...537A.128R,
-         author = {{Rein}, H. and {Liu}, S.-F.},
-          title = "{REBOUND: an open-source multi-purpose N-body code for collisional dynamics}",
-        journal = {\aap},
-       keywords = {methods: numerical, planets and satellites: rings, protoplanetary disks, Astrophysics - Earth and Planetary Astrophysics, Astrophysics - Instrumentation and Methods for Astrophysics, Mathematics - Dynamical Systems, Physics - Computational Physics},
-           year = 2012,
-          month = jan,
-         volume = {537},
-            eid = {A128},
-          pages = {A128},
-            doi = {10.1051/0004-6361/201118085},
-  archivePrefix = {arXiv},
-         eprint = {1110.4876},
-   primaryClass = {astro-ph.EP},
-         adsurl = {https://scixplorer.org/abs/2012A&A...537A.128R},
-        adsnote = {Provided by the SAO/NASA Astrophysics Data System}
-  }
-  ```
-
-  </details>
-
-* Rein & Tamayo 2015, MNRAS 452, 376 (WHFast).
-
-  <details><summary>BibTeX</summary>
-
-  ```bibtex
-  @ARTICLE{2015MNRAS.452..376R,
-         author = {{Rein}, Hanno and {Tamayo}, Daniel},
-          title = "{WHFAST: a fast and unbiased implementation of a symplectic Wisdom-Holman integrator for long-term gravitational simulations}",
-        journal = {\mnras},
-       keywords = {gravitation, methods: numerical, planets and satellites: dynamical evolution and stability, Earth and Planetary Astrophysics, Instrumentation and Methods for Astrophysics, Numerical Analysis, Chaotic Dynamics, Computational Physics},
-           year = 2015,
-          month = sep,
-         volume = {452},
-         number = {1},
-          pages = {376-388},
-            doi = {10.1093/mnras/stv1257},
-  archivePrefix = {arXiv},
-         eprint = {1506.01084},
-   primaryClass = {astro-ph.EP},
-         adsurl = {https://scixplorer.org/abs/2015MNRAS.452..376R},
-        adsnote = {Provided by the SAO/NASA Astrophysics Data System}
-  }
-  ```
-
-  </details>
-
-* Cincotta & Simo 2000, A&AS 147, 205 (MEGNO).
-
-  <details><summary>BibTeX</summary>
-
-  ```bibtex
-  @ARTICLE{2000A&AS..147..205C,
-         author = {{Cincotta}, P.~M. and {Sim{\'o}}, C.},
-          title = "{Simple tools to study global dynamics in non-axisymmetric galactic potentials - I}",
-        journal = {\aaps},
-       keywords = {GALAXIES: DYNAMICS, STELLAR DYNAMICS, METHODS: ANALYTICAL-NUMERICAL, CHAOS},
-           year = 2000,
-          month = dec,
-         volume = {147},
-          pages = {205-228},
-            doi = {10.1051/aas:2000108},
-         adsurl = {https://scixplorer.org/abs/2000A&AS..147..205C},
-        adsnote = {Provided by the SAO/NASA Astrophysics Data System}
-  }
-  ```
-
-  </details>
+</details>
