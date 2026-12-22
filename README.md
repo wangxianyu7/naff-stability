@@ -1,23 +1,32 @@
 # naff-stability
 
-Frequency-analysis chaos indicator (Laskar 1993) for N-body posteriors.
+Frequency-analysis chaos indicator (Laskar 1993) for N-body posteriors, in the
+mean-longitude form of Stalport et al. 2022 (A&A 664, A53, Eq. 1).
 
 You build a `rebound.Simulation` the normal way -- `sim.add(m=..., P=..., e=..., ...)`,
 pick an integrator and timestep, attach REBOUNDx forces (GR, tides, ...)
 if you want them. `naff_stability` then integrates the sim forward through
-two consecutive windows, extracts the dominant NAFF frequency of the
-Poincare variables
-
-* `z_k = e_k exp(i varpi_k)`
-* `xi_k = sin(i_k / 2) exp(i Omega_k)`
-
-in each window, and reports
+two consecutive windows, measures each planet's mean motion with NAFF on its
+mean longitude in each window, and reports
 
 ```
-D = |f1 - f2| / <|f1 + f2| / 2>
+NAFF = max_j log10( |n_j,2 - n_j,1| / n_j,0 )
 ```
 
-for every planet and variable. `log10 max(D) < -6` is conventionally stable.
+with `n_j,0` the initial Keplerian mean motion. The signal is
+`exp(i (lambda_j - n_j,0 t))`, so NAFF sees only the slow offset and the coarse
+output sampling does not alias the orbital frequency. Half 2's line is the one
+of its strongest `n_terms_match` lines closest to half 1's main line, which
+avoids a peak-swap artifact when two lines have nearly equal amplitude.
+
+Regular orbits give NAFF of about -8 to -9; strongly chaotic ones about -2 to -3.
+`NAFF < -6` is the default threshold, but calibrate it on known-regular initial
+conditions of your own system.
+
+Why not the secular variables `z = e exp(i varpi)`, `xi = sin(i/2) exp(i Omega)`
+(used before v0.4): for regular orbits their two-window frequency drift has no
+plateau in window length (it falls roughly as W^-2.8), so a fixed threshold on it
+is not meaningful.
 
 ## Install
 
@@ -52,7 +61,7 @@ gr.params["c"] = 173.144632674
 rebx.add_force(gr)
 
 res = naff_stability(sim, NaffConfig())
-print(f"D_max={res['D_max']:.2e}  stable={res['stable']}")
+print(f"NAFF={res['naff']:.2f}  status={res['status']}  stable={res['stable']}")
 ```
 
 Everything about the physics -- integrator, timestep, GR, tides, collisions,
@@ -93,8 +102,10 @@ print(summary["meta_imut"][summary["stable_mask"]])
 the same call skips finished ones (free SLURM-timeout resume). The returned
 summary dict collects every stored column across all samples, including:
 
-* `D_max`, `stable_mask`
-* `f_z1`, `f_z2`, `f_xi1`, `f_xi2` (shape `[N_samples, N_planets]`)
+* `naff`, `status`, `stable_mask`
+* `naff_per_planet`, `n0`, `n1`, `n2` (shape `[N_samples, N_planets]`; mean motions in rad per sim time unit)
+* counts `N_ok`, `N_integration_failed` (the integrator raised: treated as unstable)
+  and `N_undetermined` (PyNAFF found no line, or the factory raised: excluded from `stable_frac`)
 * `init_e`, `init_inc_deg`, `init_Omega_deg`, `init_mutual_inc_deg_1_2`, ...
 * `meta_<key>` for anything your factory put in `metadata_dict`
 
@@ -122,17 +133,25 @@ M = mean_anomaly_at_ref(P, e, omega, t_transit)
 ```
 
 
+## Examples
+
+* `examples/validate.py`: three reference systems (regular, near-2:1 chaotic, packed).
+* `examples/validate_standardmap.py`: the NAFF layer alone, on the Chirikov standard map.
+* `examples/megno_comparison.py`: the REBOUND MEGNO stability-map example
+  (https://rebound.hanno-rein.de/ipython_examples/Megno/) reproduced one to one,
+  with NAFF on the same 80 x 80 grid, both over the same 500 yr and over 2 x 25 kyr.
+
 ## Configuration
 
-`NaffConfig` fields (defaults match Masuda / jnkepler usage):
+`NaffConfig` fields:
 
 | field | default | meaning |
 |---|---|---|
-| `window_yr` | `25000.0` | length of each NAFF window (yr) |
-| `n_pts` | `1500` | samples per window |
-| `naff_nterms` | `1` | number of NAFF terms to extract |
-| `log10_D_threshold` | `-6.0` | stable if `log10 D_max` below this |
-| `yr_in_sim_units` | `None` | override auto-detect from `sim.units[0]` (day/yr/s) |
+| `window_yr` | `25000.0` | length of EACH of the two windows (yr); total integration is twice this |
+| `dt_sample_yr` | `1.5625` | output sampling (yr); Stalport+2022's (20000 outputs over 31.25 kyr) |
+| `n_terms_match` | `5` | half-2 lines searched for the one matching half 1's main line |
+| `log10_threshold` | `-6.0` | stable if `naff` below this |
+| `yr_in_sim_units` | `None` | override auto-detect from `sim.units` (day/yr/s) |
 
 Everything else (SABA order, dt, GR, tides) is set on the sim itself, so
 there is nothing to pass through this package.
@@ -143,3 +162,4 @@ there is nothing to pass through this package.
 * Blanes, Casas, Farres, Laskar, Makazaga, Murua 2013, Appl. Numer. Math. 68, 58 (SABA(p,q,r)).
 * Rein & Tamayo 2019, MNRAS 485, 5490 (REBOUND SABA).
 * Correia, Laskar, de Surgy 2003, Icarus 163, 1.
+* Stalport et al. 2022, A&A 664, A53 (mean-longitude NAFF indicator).

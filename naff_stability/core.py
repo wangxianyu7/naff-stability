@@ -2,8 +2,20 @@
 
 The user hands in a fully-configured ``rebound.Simulation`` (particles added,
 integrator + dt chosen, REBOUNDx extras attached if wanted). This module only
-does the NAFF chaos indicator: integrate through two consecutive windows,
-extract dominant frequencies of the Poincare variables, report the drift.
+does the frequency-analysis chaos indicator of Stalport et al. 2022 (A&A 664,
+A53, Eq. 1), computed on the MEAN LONGITUDES:
+
+    NAFF = max_j log10( |n_j,2 - n_j,1| / n_j,0 )
+
+where n_j,1 and n_j,2 are the main NAFF frequencies of planet j's mean
+longitude in two consecutive windows and n_j,0 is its initial Keplerian mean
+motion. The signal is exp(i (lambda_j - n_j,0 t)), so NAFF sees only the slow
+offset n - n_0 and the coarse output sampling does not alias the orbital
+frequency.
+
+Why not the secular variables z = e exp(i varpi), xi = sin(i/2) exp(i Omega):
+their frequency drift has no plateau with window length (it falls roughly as
+W^-2.8 for regular orbits), so a fixed threshold on it is not meaningful.
 """
 from dataclasses import dataclass
 from typing import Optional
@@ -19,16 +31,24 @@ SEC_PER_YR = DAY_PER_YR * 86400.0
 class NaffConfig:
     """NAFF windowing + threshold settings.
 
-    Defaults match Masuda/jnkepler usage (2x25 kyr windows, 1500 pts,
-    log10 D < -6 for stable).
+    ``window_yr`` is the length of EACH of the two windows (total integration
+    2 x window_yr). ``dt_sample_yr`` is the output sampling; the default
+    1.5625 yr is Stalport et al. 2022's (20000 outputs over 31.25 kyr).
 
-    ``yr_in_sim_units`` left ``None`` auto-detects from ``sim.units[0]``
+    ``n_terms_match``: half 2's frequency is the one of its strongest
+    ``n_terms_match`` NAFF lines closest to half 1's main line. This prevents
+    a peak-swap artifact when two lines have nearly equal amplitude.
+
+    ``log10_threshold``: stable if NAFF is below it. -6 is a starting value;
+    calibrate it on known-regular initial conditions of your own system.
+
+    ``yr_in_sim_units`` left ``None`` auto-detects from ``sim.units``
     (supports day/yr/s). Set an explicit value if you use non-standard units.
     """
     window_yr: float = 25000.0
-    n_pts: int = 1500
-    naff_nterms: int = 1
-    log10_D_threshold: float = -6.0
+    dt_sample_yr: float = 1.5625
+    n_terms_match: int = 5
+    log10_threshold: float = -6.0
     yr_in_sim_units: Optional[float] = None
 
 
@@ -57,44 +77,38 @@ def _detect_yr_in_sim(sim) -> float:
         f"set NaffConfig(yr_in_sim_units=...) explicitly.")
 
 
-def _main_freq(signal: np.ndarray, n_pts: int, window_yr: float, nterms: int = 1) -> float:
-    """Dominant NAFF frequency (cycles / yr) of a complex signal."""
-    import PyNAFF as pnf
-    dt_yr = window_yr / n_pts
-    s = signal - signal.mean()
-    try:
-        r = pnf.naff(s, turns=n_pts - 1, nterms=nterms, getFullSpectrum=True)
-        return abs(r[0][1]) / dt_yr
-    except Exception:
-        try:
-            r = pnf.naff(np.real(s), turns=n_pts - 1, nterms=nterms)
-            return abs(r[0][1]) / dt_yr
-        except Exception:
-            return np.nan
+def _line_freqs(signal: np.ndarray, nterms: int) -> np.ndarray:
+    """Signed NAFF line frequencies (cycles / sample), strongest first.
 
-
-def _sample_window(sim, cfg: NaffConfig, n_planets: int, yr_in_sim: float):
-    """Integrate for one window and return per-planet complex signals.
-
-    z_k  = e_k exp(i varpi_k)
-    xi_k = sin(i_k / 2) exp(i Omega_k)
+    Raises if PyNAFF finds no line.
     """
-    t_end_sim = sim.t + cfg.window_yr * yr_in_sim
-    ts = np.linspace(sim.t, t_end_sim, cfg.n_pts)
-    z = [np.empty(cfg.n_pts, dtype=complex) for _ in range(n_planets)]
-    xi = [np.empty(cfg.n_pts, dtype=complex) for _ in range(n_planets)]
+    import PyNAFF as pnf
+    s = signal - signal.mean()
+    r = pnf.naff(s, turns=s.size - 1, nterms=nterms, getFullSpectrum=True)
+    r = np.atleast_2d(np.asarray(r, dtype=float))
+    if r.size == 0:
+        raise RuntimeError("PyNAFF returned no frequency")
+    return r[:, 1]
+
+
+def _matched_freqs(s1: np.ndarray, s2: np.ndarray, nterms: int):
+    """Main line of half 1, and the closest of half 2's top ``nterms`` lines."""
+    f1 = _line_freqs(s1, 1)[0]
+    f2_all = _line_freqs(s2, nterms)
+    f2 = f2_all[np.argmin(np.abs(f2_all - f1))]
+    return float(f1), float(f2)
+
+
+def _sample_lambda(sim, n_samples: int, dt_sim: float, n_planets: int):
+    """Integrate through ``n_samples`` outputs; return (times, lambda[k, j])."""
     star = sim.particles[0]
-    try:
-        for j, t in enumerate(ts):
-            sim.integrate(t)
-            for k in range(n_planets):
-                o = sim.particles[k + 1].orbit(primary=star)
-                varpi = o.omega + o.Omega
-                z[k][j] = o.e * np.exp(1j * varpi)
-                xi[k][j] = np.sin(o.inc / 2.0) * np.exp(1j * o.Omega)
-    except Exception:
-        return None
-    return z, xi
+    ts = sim.t + np.arange(n_samples) * dt_sim
+    lam = np.empty((n_planets, n_samples))
+    for j, t in enumerate(ts):
+        sim.integrate(t)
+        for k in range(n_planets):
+            lam[k, j] = sim.particles[k + 1].orbit(primary=star).l
+    return ts, lam
 
 
 def _mutual_inc_deg(o1, o2) -> float:
@@ -103,32 +117,35 @@ def _mutual_inc_deg(o1, o2) -> float:
     return float(np.degrees(np.arccos(np.clip(c, -1.0, 1.0))))
 
 
-def _drift(a: float, b: float) -> float:
-    if not (np.isfinite(a) and np.isfinite(b)):
-        return np.inf
-    return abs(a - b) / (0.5 * abs(a + b) + 1e-30)
-
-
 def naff_stability(sim, cfg: NaffConfig = NaffConfig()) -> dict:
-    """Run the two-window NAFF chaos indicator on a REBOUND simulation.
+    """Run the Stalport et al. 2022 mean-longitude NAFF indicator.
 
-    The sim is integrated forward in place through two windows of length
-    ``cfg.window_yr`` each. It must already have its integrator, timestep,
-    units, particles, and (optional) REBOUNDx forces set up.
+    The sim is integrated forward in place for 2 x ``cfg.window_yr``. It must
+    already have its integrator, timestep, units, particles, and (optional)
+    REBOUNDx forces set up.
 
     Returns a dict with:
-        D_max       : max over variables and planets of |f1-f2|/<|f1+f2|/2>
-        stable      : log10(D_max) < cfg.log10_D_threshold
-        f_z1, f_z2  : dominant frequencies (cycles/yr) per planet, windows 1/2
-        f_xi1, f_xi2: same for xi
-        initial     : starting-orbit observables captured BEFORE integration
+        naff             : max over planets of log10(|n2 - n1| / n0)
+        naff_per_planet  : the same per planet
+        n0, n1, n2       : initial Keplerian mean motion and the windows' mean
+                           motions per planet (rad per sim time unit)
+        stable           : status == "ok" and naff < cfg.log10_threshold
+        status           : "ok", "integration_failed" (the integrator raised,
+                           e.g. an escape or close encounter: treat as
+                           unstable) or "naff_failed" (PyNAFF found no line:
+                           undetermined, NOT unstable)
+        initial          : starting-orbit observables captured BEFORE integration
     """
-    n = len(sim.particles) - 1
+    # N_real, not len(sim.particles): variational particles (e.g. from
+    # sim.init_megno()) are appended to sim.particles but are not planets.
+    n = sim.N_real - 1
     if n < 1:
         raise ValueError("Simulation must have at least one planet (2+ particles).")
 
     yr_in_sim = cfg.yr_in_sim_units if cfg.yr_in_sim_units is not None \
         else _detect_yr_in_sim(sim)
+    dt_sim = cfg.dt_sample_yr * yr_in_sim
+    n_half = int(round(cfg.window_yr / cfg.dt_sample_yr))
 
     star = sim.particles[0]
     orbits0 = [sim.particles[k + 1].orbit(primary=star) for k in range(n)]
@@ -142,28 +159,33 @@ def naff_stability(sim, cfg: NaffConfig = NaffConfig()) -> dict:
     }
     if n >= 2:
         initial["mutual_inc_deg_1_2"] = _mutual_inc_deg(orbits0[0], orbits0[1])
+    n0 = np.array([float(o.n) for o in orbits0])
 
-    out = {"D_max": np.inf, "stable": False, "initial": initial}
-    s1 = _sample_window(sim, cfg, n, yr_in_sim)
-    if s1 is None:
+    out = {"naff": np.inf, "naff_per_planet": np.full(n, np.inf),
+           "n0": n0, "n1": np.full(n, np.nan), "n2": np.full(n, np.nan),
+           "stable": False, "status": "integration_failed", "initial": initial}
+    try:
+        ts, lam = _sample_lambda(sim, 2 * n_half, dt_sim, n)
+    except Exception:
         return out
-    s2 = _sample_window(sim, cfg, n, yr_in_sim)
-    if s2 is None:
+
+    t = ts - ts[0]
+    rad_per_sim = 2.0 * np.pi / dt_sim      # cycles/sample -> rad/sim time
+    try:
+        for k in range(n):
+            s = np.exp(1j * (lam[k] - n0[k] * t))
+            f1, f2 = _matched_freqs(s[:n_half], s[n_half:], cfg.n_terms_match)
+            out["n1"][k] = n0[k] + f1 * rad_per_sim
+            out["n2"][k] = n0[k] + f2 * rad_per_sim
+    except Exception:
+        out.update(naff=np.nan, naff_per_planet=np.full(n, np.nan),
+                   status="naff_failed")
         return out
-    z1, xi1 = s1
-    z2, xi2 = s2
 
-    f_z1 = [_main_freq(z1[k], cfg.n_pts, cfg.window_yr, cfg.naff_nterms) for k in range(n)]
-    f_z2 = [_main_freq(z2[k], cfg.n_pts, cfg.window_yr, cfg.naff_nterms) for k in range(n)]
-    f_xi1 = [_main_freq(xi1[k], cfg.n_pts, cfg.window_yr, cfg.naff_nterms) for k in range(n)]
-    f_xi2 = [_main_freq(xi2[k], cfg.n_pts, cfg.window_yr, cfg.naff_nterms) for k in range(n)]
-
-    Ds = [_drift(a, b) for k in range(n)
-          for a, b in ((f_z1[k], f_z2[k]), (f_xi1[k], f_xi2[k]))]
-    D_max = float(max(Ds))
-    out.update(D_max=D_max,
-               stable=bool(np.log10(D_max + 1e-30) < cfg.log10_D_threshold),
-               f_z1=f_z1, f_z2=f_z2, f_xi1=f_xi1, f_xi2=f_xi2)
+    per = np.log10(np.abs(out["n2"] - out["n1"]) / n0 + 1e-30)
+    naff = float(per.max())
+    out.update(naff=naff, naff_per_planet=per, status="ok",
+               stable=bool(naff < cfg.log10_threshold))
     return out
 
 

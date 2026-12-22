@@ -2,7 +2,7 @@
 
 No REBOUND, no physics -- just iterate the standard map directly and run
 its complex Poincare signal z_n = exp(i x_n) through naff_stability's
-_main_freq. Compare two consecutive windows: regular orbits give a tiny
+_line_freqs. Compare two consecutive windows: regular orbits give a tiny
 frequency drift D, chaotic orbits give a large one. Chirikov's critical
 K_c ~ 0.9716 is the transition.
 
@@ -18,7 +18,7 @@ Runs in <10 seconds.
 """
 import numpy as np
 
-from naff_stability.core import _main_freq
+from naff_stability.core import _line_freqs
 
 
 def standard_map(x0: float, p0: float, K: float, N: int):
@@ -35,16 +35,17 @@ def standard_map(x0: float, p0: float, K: float, N: int):
 def chaos_D(x0: float, p0: float, K: float, N_total: int = 4000) -> float:
     """Two-window NAFF frequency drift for one standard-map orbit.
 
-    Signal is z_n = exp(i x_n). Runs the SAME _main_freq helper the rest of
+    Signal is z_n = exp(i x_n). Runs the SAME _line_freqs helper the rest of
     naff_stability uses, so this is a direct check of that NAFF layer.
     """
     x, _p = standard_map(x0, p0, K, N_total)
     half = N_total // 2
     z1 = np.exp(1j * x[:half])
     z2 = np.exp(1j * x[half:])
-    f1 = _main_freq(z1, n_pts=half, window_yr=1.0)
-    f2 = _main_freq(z2, n_pts=half, window_yr=1.0)
-    if not (np.isfinite(f1) and np.isfinite(f2)):
+    try:
+        f1 = abs(_line_freqs(z1, 1)[0])
+        f2 = abs(_line_freqs(z2, 1)[0])
+    except Exception:
         return np.inf
     return abs(f1 - f2) / (0.5 * abs(f1 + f2) + 1e-30)
 

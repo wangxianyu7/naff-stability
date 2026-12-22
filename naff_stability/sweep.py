@@ -54,7 +54,7 @@ def _flatten_for_npz(res: dict) -> dict:
         flat[f"init_{k}"] = np.asarray(v)
     for k, v in res.get("meta", {}).items():
         flat[f"meta_{k}"] = np.asarray(v)
-    for k in ("f_z1", "f_z2", "f_xi1", "f_xi2"):
+    for k in ("naff_per_planet", "n0", "n1", "n2"):
         if k in flat:
             flat[k] = np.asarray(flat[k], dtype=float)
     return flat
@@ -70,12 +70,12 @@ def _worker(task):
         res = naff_stability(sim, _CFG)
         res["meta"] = meta
     except Exception as e:
-        res = {"D_max": np.inf, "stable": False, "error": str(e),
-               "initial": {}, "meta": {}}
+        res = {"naff": np.nan, "stable": False, "status": "error",
+               "error": str(e), "initial": {}, "meta": {}}
     tmp = outfile + ".tmp"
     np.savez(tmp, **_flatten_for_npz(res))
     os.replace(tmp + ".npz", outfile)
-    return i, float(res["D_max"])
+    return i, float(res["naff"])
 
 
 def run_sweep(samples: Sequence[Any],
@@ -119,21 +119,19 @@ def run_sweep(samples: Sequence[Any],
                       initializer=_init_worker,
                       initargs=(make_sim, cfg, outdir)) as pool:
             done = 0
-            for i, Dm in pool.imap_unordered(_worker, tasks, chunksize=1):
+            for i, val in pool.imap_unordered(_worker, tasks, chunksize=1):
                 done += 1
                 if done % progress_every == 0 or done <= 5:
-                    Dm_disp = Dm if Dm is not None else float("nan")
-                    log = (np.log10(Dm_disp + 1e-30)
-                           if np.isfinite(Dm_disp) else np.nan)
-                    print(f"  [{done}/{N}] logD={log:.2f} "
+                    v = val if val is not None else float("nan")
+                    print(f"  [{done}/{N}] NAFF={v:.2f} "
                           f"({time.time() - t0:.0f}s)", flush=True)
 
     print(f"[run_sweep] done in {time.time() - t0:.0f}s")
-    return aggregate(outdir, cfg.log10_D_threshold)
+    return aggregate(outdir, cfg.log10_threshold)
 
 
 def aggregate(outdir: str,
-              log10_D_threshold: float = -6.0,
+              log10_threshold: float = -6.0,
               aggfile: Optional[str] = None) -> dict:
     """Collect every per-sample npz into one in-memory dict (and one npz).
 
@@ -142,8 +140,8 @@ def aggregate(outdir: str,
     """
     files = sorted(glob.glob(os.path.join(outdir, "*.npz")))
     if not files:
-        return {"N_total": 0, "N_stable": 0, "stable_frac": 0.0,
-                "files": [], "threshold_log10D": log10_D_threshold}
+        return {"N_total": 0, "N_ok": 0, "N_stable": 0, "stable_frac": 0.0,
+                "files": [], "threshold_log10": log10_threshold}
 
     with np.load(files[0]) as d0:
         keys = list(d0.files)
@@ -165,24 +163,31 @@ def aggregate(outdir: str,
         except Exception:
             stacked[k] = np.array(vs, dtype=object)
 
-    D_max = stacked.get("D_max", np.array([]))
-    stable = (np.log10(D_max + 1e-30) < log10_D_threshold
-              if D_max.size else np.array([], dtype=bool))
+    naff = np.asarray(stacked.get("naff", np.array([])), dtype=float)
+    status = stacked.get("status", np.array([], dtype=str)).astype(str)
+    ok = status == "ok"
+    stable = ok & (naff < log10_threshold)
+    # stable_frac is over the samples with a determined NAFF value
+    # (status "ok" or "integration_failed"); "naff_failed"/"error" are excluded.
+    determined = ok | (status == "integration_failed")
 
     summary = {
-        "N_total": int(D_max.size),
+        "N_total": int(naff.size),
+        "N_ok": int(ok.sum()),
+        "N_integration_failed": int((status == "integration_failed").sum()),
+        "N_undetermined": int((~determined).sum()),
         "N_stable": int(stable.sum()),
-        "stable_frac": float(stable.sum() / D_max.size) if D_max.size else 0.0,
+        "stable_frac": float(stable.sum() / determined.sum()) if determined.any() else 0.0,
         "stable_mask": stable,
         "files": files,
-        "threshold_log10D": log10_D_threshold,
+        "threshold_log10": log10_threshold,
         **stacked,
     }
 
     if aggfile is not None:
         to_save = {k: v for k, v in summary.items()
                    if isinstance(v, np.ndarray) and v.dtype != object}
-        to_save["threshold_log10D"] = log10_D_threshold
+        to_save["threshold_log10"] = log10_threshold
         np.savez(aggfile, **to_save)
 
     return summary
