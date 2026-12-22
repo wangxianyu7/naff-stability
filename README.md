@@ -139,7 +139,7 @@ M = mean_anomaly_at_ref(P, e, omega, t_transit)
 * `examples/validate_standardmap.py`: the NAFF layer alone, on the Chirikov standard map.
 * `examples/megno_comparison.py`: the REBOUND MEGNO stability-map example
   (https://rebound.hanno-rein.de/ipython_examples/Megno/) reproduced one to one,
-  with NAFF on the same 80 x 80 grid, both over the same 500 yr and over 2 x 25 kyr.
+  next to NAFF (2 x 25 kyr) on the same 80 x 80 grid.
 
 ## Configuration
 
