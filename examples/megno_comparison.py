@@ -94,12 +94,12 @@ def main(ncpu=6):
     fig, axs = plt.subplots(1, 2, figsize=(13, 5))
     im = axs[0].imshow(meg, vmin=1.9, vmax=4, **kw)
     fig.colorbar(im, ax=axs[0]).set_label(r"MEGNO $\langle Y \rangle$")
-    axs[0].set_title("MEGNO, 500 yr (REBOUND example)")
+    axs[0].set_title("MEGNO + WHFast, 500 yr (REBOUND example)")
     im = axs[1].imshow(np.where(status == "integration_failed", 0.0, nf),
                        vmin=-8, vmax=0, **kw)
     fig.colorbar(im, ax=axs[1]).set_label(
         r"NAFF $=\max_j \log_{10}|n_{j,2}-n_{j,1}|/n_{j,0}$")
-    axs[1].set_title("mean-longitude NAFF, 2 x 25 kyr, SABA(10,6,4)")
+    axs[1].set_title("NAFF + SABA(10,6,4), 2 x 25 kyr")
     for ax in axs:
         ax.set_xlabel("semi-major axis $a$")
         ax.set_ylabel("eccentricity $e$")
