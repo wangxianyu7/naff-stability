@@ -177,7 +177,7 @@ there is nothing to pass through this package.
 <details><summary>Laskar 1993, Physica D 67, 257 (frequency analysis, NAFF).</summary>
 
 ```bibtex
-@ARTICLE{1993PhyD...67..257L,
+@ARTICLE{Laskar1993,
        author = {{Laskar}, Jacques},
         title = "{Frequency analysis for multi-dimensional systems. Global dynamics and diffusion}",
       journal = {Physica D Nonlinear Phenomena},
@@ -197,7 +197,7 @@ there is nothing to pass through this package.
 <details><summary>Correia et al. 2005, A&A 440, 751 (frequency analysis applied to an exoplanet system, HD 202206).</summary>
 
 ```bibtex
-@ARTICLE{2005A&A...440..751C,
+@ARTICLE{Correia2005,
        author = {{Correia}, A.~C.~M. and {Udry}, S. and {Mayor}, M. and {Laskar}, J. and {Naef}, D. and {Pepe}, F. and {Queloz}, D. and {Santos}, N.~C.},
         title = "{The CORALIE survey for southern extra-solar planets. XIII. A pair of planets around HD{\,}202206 or a circumbinary planet?}",
       journal = {\aap},
@@ -221,7 +221,7 @@ archivePrefix = {arXiv},
 <details><summary>Couetdic et al. 2010, A&A 519, A10 (NAFF stability indicator on mean motions, calibration).</summary>
 
 ```bibtex
-@ARTICLE{2010A&A...519A..10C,
+@ARTICLE{Couetdic2010,
        author = {{Couetdic}, J. and {Laskar}, J. and {Correia}, A.~C.~M. and {Mayor}, M. and {Udry}, S.},
         title = "{Dynamical stability analysis of the HD 202206 system and constraints to the planetary orbits}",
       journal = {\aap},
@@ -245,7 +245,7 @@ archivePrefix = {arXiv},
 <details><summary>Stalport et al. 2022, A&A 664, A53 (the mean-longitude NAFF indicator used here, Eq. 1).</summary>
 
 ```bibtex
-@ARTICLE{2022A&A...664A..53S,
+@ARTICLE{Stalport2022,
        author = {{Stalport}, M. and {Delisle}, J.-B. and {Udry}, S. and {Matthews}, E.~C. and {Bourrier}, V. and {Leleu}, A.},
         title = "{A general stability-driven approach for the refinement of multi-planet systems}",
       journal = {\aap},
@@ -269,7 +269,7 @@ archivePrefix = {arXiv},
 <details><summary>Blanes et al. 2013, Appl. Numer. Math. 68, 58 (SABA(10,6,4)); ADS has the arXiv version below.</summary>
 
 ```bibtex
-@ARTICLE{2012arXiv1208.0689B,
+@ARTICLE{Blanes2012,
        author = {{Blanes}, Sergio and {Casas}, Fernando and {Farres}, Ariadna and {Laskar}, Jacques and {Makazaga}, Joseba and {Murua}, Ander},
         title = "{New families of symplectic splitting methods for numerical integration in dynamical astronomy}",
       journal = {arXiv e-prints},
@@ -292,7 +292,7 @@ archivePrefix = {arXiv},
 <details><summary>Rein, Tamayo & Brown 2019, MNRAS 489, 4632 (SABA in REBOUND).</summary>
 
 ```bibtex
-@ARTICLE{2019MNRAS.489.4632R,
+@ARTICLE{Rein2019,
        author = {{Rein}, Hanno and {Tamayo}, Daniel and {Brown}, Garett},
         title = "{High-order symplectic integrators for planetary dynamics and their implementation in REBOUND}",
       journal = {\mnras},
@@ -316,7 +316,7 @@ archivePrefix = {arXiv},
 <details><summary>Rein & Liu 2012, A&A 537, A128 (REBOUND).</summary>
 
 ```bibtex
-@ARTICLE{2012A&A...537A.128R,
+@ARTICLE{Rein2012,
        author = {{Rein}, H. and {Liu}, S.-F.},
         title = "{REBOUND: an open-source multi-purpose N-body code for collisional dynamics}",
       journal = {\aap},
@@ -340,7 +340,7 @@ archivePrefix = {arXiv},
 <details><summary>Rein & Tamayo 2015, MNRAS 452, 376 (WHFast).</summary>
 
 ```bibtex
-@ARTICLE{2015MNRAS.452..376R,
+@ARTICLE{Rein2015,
        author = {{Rein}, Hanno and {Tamayo}, Daniel},
         title = "{WHFAST: a fast and unbiased implementation of a symplectic Wisdom-Holman integrator for long-term gravitational simulations}",
       journal = {\mnras},
@@ -364,7 +364,7 @@ archivePrefix = {arXiv},
 <details><summary>Cincotta & Simo 2000, A&AS 147, 205 (MEGNO).</summary>
 
 ```bibtex
-@ARTICLE{2000A&AS..147..205C,
+@ARTICLE{Cincotta2000,
        author = {{Cincotta}, P.~M. and {Sim{\'o}}, C.},
         title = "{Simple tools to study global dynamics in non-axisymmetric galactic potentials - I}",
       journal = {\aaps},
